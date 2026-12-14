@@ -41,6 +41,7 @@ class Fixture(object):
     def __init__(self):
         self.eeprom_pages = None
         self.last_acquire = datetime.now()
+        self.acquires_sent = 0
         self.dev_by_sn = {}
 
         self.args = self.parse_args()
@@ -108,6 +109,7 @@ class Fixture(object):
         group.add_argument("--continuous-count",    type=int,            help="how many spectra to read from a single ACQUIRE", default=1)
         group.add_argument("--loop",                type=int,            help="repeat n times", default=1)
         group.add_argument("--inner-loop",          type=int,            help="repeat n times", default=10)
+        group.add_argument("--only-one-acquire",    action="store_true", help="only send the first ACQUIRE")
 
         group = parser.add_argument_group("Auto-Raman")
         group.add_argument("--auto-raman",          action="store_true", help="use Auto-Raman measurments")
@@ -811,8 +813,12 @@ class Fixture(object):
             print(f"{datetime.now()} requesting Auto-Raman measurement...")
             self.test_auto_raman(dev)
         else:
-            print(f"{datetime.now()} sending trigger to {sn}...")
-            self.send_cmd(dev, 0xad, acq_type)
+            if self.args.only_one_acquire and self.acquires_sent > 0:
+                print(f"{datetime.now()} no more acquires...")
+            else:
+                print(f"{datetime.now()} sending trigger to {sn}...")
+                self.send_cmd(dev, 0xad, acq_type)
+                self.acquires_sent += 1
 
         bytes_to_read = dev.pixels * 2
         block_size = 64
