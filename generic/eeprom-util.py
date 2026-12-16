@@ -67,8 +67,6 @@ class Fixture(object):
         else:
             print("No spectrometers found")
 
-
-
     def run(self):
 
         if self.args.max_pages is None:
